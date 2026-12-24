@@ -46,11 +46,12 @@ An auto-scrolling soccer runner. Maxime dribbles his ball from the park, through
 
 ## Hosting on Vercel
 
-1. Deploy: `vercel deploy --prod`
-2. Add the database (free): Vercel dashboard → this project → **Storage** → **Create Database** → **Upstash for Redis** → connect it to the project. This adds the `KV_REST_API_URL` / `KV_REST_API_TOKEN` environment variables. Never put them in the code.
-3. Redeploy: `vercel deploy --prod`
+The Vercel project `maxime-soccer` is connected to this repo:
 
-Until step 2 is done, the game works and the leaderboard shows "not set up yet".
+- **Push to `main`** → deploys to production (https://www.amazingmaxime.app).
+- **Push any other branch / open a PR** → Vercel builds a preview URL.
+
+Leaderboard database (one-time, free): Vercel dashboard → `maxime-soccer` → **Storage** → **Create Database** → **Upstash for Redis** → connect it to the project. This adds the `KV_REST_API_URL` / `KV_REST_API_TOKEN` environment variables. Never put them in the code. Then redeploy (push to `main`, or click **Redeploy**). Until then, the game works and the leaderboard shows "not set up yet".
 
 ## Tests
 

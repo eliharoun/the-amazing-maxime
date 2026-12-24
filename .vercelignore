@@ -1,0 +1,6 @@
+tests
+dev-server.mjs
+serve.sh
+.env*
+node_modules
+*.log

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#1E1B33">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Maxime">
+  <title>Maxime — Dribble to the Final!</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="stage" id="stage">
+    <canvas id="game" aria-label="Maxime soccer runner game"></canvas>
+
+    <!-- In-game HUD -->
+    <div class="hud" id="hud" hidden>
+      <div class="hud-left">
+        <div class="hearts" id="hearts" aria-label="Lives"></div>
+        <div class="chip chip-stars">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3 6.4 7 .9-5.1 4.8 1.3 6.9L12 17.4l-6.2 3.4 1.3-6.9L2 9.1l7-.9z"/></svg>
+          <span id="starCount">0</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="scoreboard">
+          <span class="sb-label">Score</span>
+          <span class="sb-value" id="score">0</span>
+        </div>
+        <div class="goalbar" aria-hidden="true">
+          <span class="gb-level" id="level">LV 1</span>
+          <div class="gb-track"><div class="gb-fill" id="goalFill"></div><div class="gb-ball" id="goalBall"></div></div>
+          <div class="gb-goal"></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="chip chip-dist"><span id="dist">0</span><small>m</small></div>
+        <button class="icon-btn" id="btnMute" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24" class="ico-on"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <svg viewBox="0 0 24 24" class="ico-off"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+        <button class="icon-btn" id="btnPause" aria-label="Pause">
+          <svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="boost" id="boost" hidden><span>Golden Boot!</span><div class="boost-bar"><div id="boostFill"></div></div></div>
+    <div class="banner" id="banner" aria-live="polite"></div>
+
+    <!-- Title screen -->
+    <section class="screen screen-title" id="screenTitle">
+      <div class="logo">
+        <span class="logo-kicker">The amazing</span>
+        <h1 class="logo-main" aria-label="Maxime">
+          <span>M</span><span>A</span><span>X</span><span>I</span><span>M</span><span>E</span>
+        </h1>
+        <span class="logo-sub">Dribble to the Final!</span>
+      </div>
+      <div class="cta-row">
+        <button class="cta" id="btnPlay"><span class="kb-only"><span class="cta-key">SPACE</span> or tap to play</span><span class="touch-only">Tap to play!</span></button>
+        <button class="cta cta-alt" id="btnBoardTitle" aria-label="Leaderboard"><svg class="ico-trophy" viewBox="0 0 24 24" aria-hidden="true"><path class="tr-handles" d="M6.5 5.5H3.5v1.5a4 4 0 0 0 4 4M17.5 5.5h3v1.5a4 4 0 0 1-4 4"/><path d="M6 3h12v5.5a6 6 0 0 1-12 0z"/><path d="M10.5 14.2h3V18h-3z"/><rect x="7" y="18" width="10" height="3.2" rx="1"/></svg><span class="cta-alt-label">Leaderboard</span></button>
+      </div>
+      <ul class="howto">
+        <li><b>Tap</b> to jump</li>
+        <li><b>Tap again</b> in the air to flip</li>
+        <li>Grab <i class="dot dot-star"></i> stars &amp; the <i class="dot dot-boot"></i> golden boot</li>
+        <li>Score a goal every 250&nbsp;m!</li>
+      </ul>
+      <div class="best-line">Best score <b id="bestTitle">0</b></div>
+    </section>
+
+    <!-- Pause -->
+    <section class="screen screen-pause" id="screenPause" hidden>
+      <div class="card card-tilt">
+        <h2>Half Time</h2>
+        <p>Catch your breath, Maxime!</p>
+        <button class="cta" id="btnResume">Keep playing</button>
+        <p class="hint kb-only">P or Esc to resume · M for sound</p>
+      </div>
+    </section>
+
+    <!-- Game over -->
+    <section class="screen screen-over" id="screenOver" hidden>
+      <div class="card card-tilt">
+        <h2 class="over-title">Full Time!</h2>
+        <div class="newbest" id="newBest" hidden>New best!</div>
+        <dl class="stats">
+          <div><dt>Distance</dt><dd><span id="oDist">0</span> m</dd></div>
+          <div><dt>Stars</dt><dd id="oStars">0</dd></div>
+          <div><dt>Goals</dt><dd id="oGoals">0</dd></div>
+          <div class="stat-total"><dt>Score</dt><dd id="oScore">0</dd></div>
+        </dl>
+        <div class="best-line">Best score <b id="oBest">0</b></div>
+
+        <form class="name-form no-tap" id="nameForm" autocomplete="off" hidden>
+          <label for="nameInput">Put your score on the leaderboard!</label>
+          <div class="name-row">
+            <input id="nameInput" name="nickname" maxlength="16" placeholder="Your nickname" enterkeyhint="done" spellcheck="false" autocapitalize="words">
+            <button class="btn-small" type="submit">Save</button>
+          </div>
+          <small class="name-msg" id="nameMsg">Use a nickname, not your full real name.</small>
+        </form>
+        <p class="rank-line" id="rankLine" hidden></p>
+
+        <div class="cta-row">
+          <button class="cta" id="btnAgain"><span class="cta-key kb-only">SPACE</span> Play again</button>
+          <button class="cta cta-alt cta-icon" id="btnBoardOver" aria-label="Leaderboard"><svg class="ico-trophy" viewBox="0 0 24 24" aria-hidden="true"><path class="tr-handles" d="M6.5 5.5H3.5v1.5a4 4 0 0 0 4 4M17.5 5.5h3v1.5a4 4 0 0 1-4 4"/><path d="M6 3h12v5.5a6 6 0 0 1-12 0z"/><path d="M10.5 14.2h3V18h-3z"/><rect x="7" y="18" width="10" height="3.2" rx="1"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Leaderboard -->
+    <section class="screen screen-board" id="screenBoard" hidden>
+      <div class="card board-card no-tap">
+        <h2><svg class="ico-trophy" viewBox="0 0 24 24" aria-hidden="true"><path class="tr-handles" d="M6.5 5.5H3.5v1.5a4 4 0 0 0 4 4M17.5 5.5h3v1.5a4 4 0 0 1-4 4"/><path d="M6 3h12v5.5a6 6 0 0 1-12 0z"/><path d="M10.5 14.2h3V18h-3z"/><rect x="7" y="18" width="10" height="3.2" rx="1"/></svg> Leaderboard</h2>
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" data-tab="week">This week</button>
+          <button class="tab" role="tab" data-tab="all">All time</button>
+          <button class="tab" role="tab" data-tab="mine">My runs</button>
+        </div>
+        <ol class="board-list" id="boardList" aria-live="polite"></ol>
+        <p class="board-note" id="boardNote"></p>
+        <form class="name-form rename-form" id="renameForm" autocomplete="off" hidden>
+          <div class="name-row">
+            <input id="renameInput" name="nickname" maxlength="16" placeholder="Your nickname" enterkeyhint="done" spellcheck="false" autocapitalize="words">
+            <button class="btn-small" type="submit">Save</button>
+          </div>
+          <small class="name-msg" id="renameMsg">Use a nickname, not your full real name.</small>
+        </form>
+        <div class="board-foot">
+          <span class="playing-as" id="playingAs"></span>
+          <button class="btn-small btn-ghost" id="btnRename" type="button">Change name</button>
+          <button class="cta" id="btnBoardClose" type="button">Back</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="js/audio.js"></script>
+  <script src="js/online.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

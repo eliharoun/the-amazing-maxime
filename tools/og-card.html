@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Amazing Maxime: card renderer</title>
+<!--
+  Renders the link-preview card, README cover and app icons using the game's own artwork.
+  Open with a query string and screenshot the canvas:
+    og-card.html?card=og          1200×630  link preview (og-image.jpg)
+    og-card.html?card=cover       1280×640  README cover / GitHub social preview
+    og-card.html?card=icon&size=512   square app icon (also 180 for apple-touch-icon)
+-->
+<style>
+  @font-face { font-family: "Lilita One"; src: url("../fonts/lilita-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Bungee"; src: url("../fonts/bungee-latin.woff2") format("woff2"); }
+  html, body { margin: 0; background: #1e1b33; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="../js/art.js"></script>
+<script>
+(async function () {
+  'use strict';
+  const q = new URLSearchParams(location.search);
+  const card = q.get('card') || 'og';
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const { INK, GROUND, H } = Art;
+  await Promise.all([document.fonts.load('40px "Lilita One"'), document.fonts.load('40px "Bungee"')]);
+
+  if (card === 'icon') return drawIcon(Number(q.get('size')) || 512);
+
+  const CW = card === 'cover' ? 1280 : 1200;
+  const CH = card === 'cover' ? 640 : 630;
+  canvas.width = CW;
+  canvas.height = CH;
+  const k = CH / H; // world units -> pixels
+  const VW = CW / k; // visible world width
+  Art.setView(VW, 0, H);
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+
+  const T = 1.35; // animation time used for poses / crowd
+  const camX = 2880;
+  const PARK = { a: 0, b: 0, t: 0 };
+  const STADIUM = { a: 2, b: 2, t: 0 };
+
+  // --- the journey: sunny park on the left, floodlit stadium on the right ---
+  Art.drawBackground(ctx, camX, PARK, T, 0);
+  const seamTop = VW * 0.63;
+  const seamBot = VW * 0.5;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(seamTop, -10);
+  ctx.lineTo(VW + 10, -10);
+  ctx.lineTo(VW + 10, H + 10);
+  ctx.lineTo(seamBot, H + 10);
+  ctx.closePath();
+  ctx.clip();
+  Art.drawBackground(ctx, camX + 900, STADIUM, T, 1);
+  Art.drawNightVignette(ctx, STADIUM);
+  // goal with the ball in the net + confetti
+  const gx = VW - 175;
+  Art.drawGoalBack(ctx, gx, GROUND, 0.55);
+  Art.drawBall(ctx, gx + 46, GROUND - 40, 11, 0.6);
+  Art.drawGoalFront(ctx, gx, GROUND);
+  const CONF = ['#FFD23F', '#FF5A36', '#2EC4B6', '#FFFFFF', '#7B61FF', '#FF8FB1'];
+  for (let i = 0; i < 70; i++) {
+    const x = seamBot + Art.hash(i, 901) * (VW - seamBot);
+    const y = 20 + Art.hash(i, 902) * 330;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Art.hash(i, 903) * 6.28);
+    ctx.fillStyle = CONF[i % CONF.length];
+    ctx.fillRect(-5, -2.5, 10, 5);
+    ctx.restore();
+  }
+  ctx.restore();
+  // seam
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(seamTop, -10);
+  ctx.lineTo(seamBot, H + 10);
+  ctx.lineWidth = 11;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#FFF6E5';
+  ctx.stroke();
+
+  // --- action ---
+  const heroX = VW * 0.655;
+  const heroScale = 1.85;
+  const feetY = GROUND - 78;
+  // star trail arcing up behind Maxime
+  for (let i = 0; i < 6; i++) {
+    const u = i / 5;
+    Art.drawStar(ctx, heroX - 250 + u * 200, GROUND - 40 - Math.sin(u * Math.PI * 0.85) * 150, 15, 0.1 + i * 0.35);
+  }
+  // cone he is leaping over (+ shadow)
+  ctx.fillStyle = 'rgba(30,27,51,.25)';
+  ctx.beginPath();
+  ctx.ellipse(heroX + 6, GROUND + 4, 60, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.save();
+  ctx.translate(heroX - 26, GROUND);
+  ctx.scale(1.5, 1.5);
+  Art.drawCone(ctx, 0, 0);
+  ctx.restore();
+  // sliding defender, bottom left
+  ctx.save();
+  ctx.translate(VW * 0.14, GROUND);
+  ctx.scale(1.35, 1.35);
+  Art.drawKid(ctx, 0, 0, { pose: 'slide', facing: -1, t: T }, Art.rivalLooks[1]);
+  ctx.restore();
+  // Maxime, mid-air with the ball at his feet
+  ctx.save();
+  ctx.translate(heroX, feetY);
+  ctx.scale(heroScale, heroScale);
+  // mid-air volley: kicking leg out, ball just leaving his boot
+  Art.drawKid(ctx, 0, 0, { pose: 'run', phase: 0.6, air: 1, vy: -100, kick: 1, spin: -0.06, facing: 1, t: T, expr: 'grin' }, Art.MAXIME);
+  ctx.strokeStyle = 'rgba(255,255,255,.8)';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(34 - i * 4, -42 + i * 9);
+    ctx.lineTo(20 - i * 4, -42 + i * 9);
+    ctx.stroke();
+  }
+  Art.drawBall(ctx, 50, -33, 11, 1.1);
+  ctx.restore();
+  // speed lines
+  ctx.strokeStyle = 'rgba(255,255,255,.75)';
+  ctx.lineWidth = 4;
+  for (let i = 0; i < 4; i++) {
+    const y = feetY - 150 + i * 34;
+    ctx.beginPath();
+    ctx.moveTo(heroX - 150 - i * 14, y);
+    ctx.lineTo(heroX - 95 - i * 10, y);
+    ctx.stroke();
+  }
+  Art.drawForeground(ctx, camX, Art.ZONES[0], Art.ZONES[0], 0, T);
+
+  // --- title block (top left) ---
+  const cx = VW * 0.33;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.lineJoin = 'round';
+  // "The amazing" pill
+  ctx.save();
+  ctx.translate(cx - 150, 62);
+  ctx.rotate(-0.1);
+  ctx.font = '30px "Lilita One"';
+  const kw = ctx.measureText('The amazing').width + 40;
+  Art.rr(ctx, -kw / 2 + 5, -27, kw, 46, 23);
+  ctx.fillStyle = INK;
+  ctx.fill();
+  Art.rr(ctx, -kw / 2, -31, kw, 46, 23);
+  ctx.fillStyle = '#FF5A36';
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.fillText('The amazing', 0, 3);
+  ctx.restore();
+  // MAXIME
+  const letters = ['M', 'A', 'X', 'I', 'M', 'E'];
+  const colors = ['#FFD23F', '#FFFFFF', '#FF5A36', '#FFFFFF', '#FFD23F', '#FFFFFF'];
+  ctx.font = '150px "Lilita One"';
+  const widths = letters.map((l) => ctx.measureText(l).width);
+  const total = widths.reduce((a, b) => a + b, 0) + 8 * (letters.length - 1);
+  let x = cx - total / 2;
+  letters.forEach((l, i) => {
+    const lx = x + widths[i] / 2;
+    const ly = 205 + (i % 2 ? 6 : -4);
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(i % 2 ? 0.05 : -0.06);
+    ctx.lineWidth = 22;
+    ctx.strokeStyle = INK;
+    ctx.fillStyle = INK;
+    ctx.fillText(l, 9, 9);
+    ctx.strokeText(l, 9, 9);
+    ctx.strokeText(l, 0, 0);
+    ctx.fillStyle = colors[i];
+    ctx.fillText(l, 0, 0);
+    ctx.restore();
+    x += widths[i] + 8;
+  });
+  // ribbon
+  ctx.save();
+  ctx.translate(cx + 10, 262);
+  ctx.rotate(-0.035);
+  ctx.font = '38px "Lilita One"';
+  const rw = ctx.measureText('Dribble to the Final!').width + 90;
+  const ribbon = () => {
+    ctx.beginPath();
+    ctx.moveTo(-rw / 2, -30);
+    ctx.lineTo(rw / 2, -30);
+    ctx.lineTo(rw / 2 - 18, 0);
+    ctx.lineTo(rw / 2, 30);
+    ctx.lineTo(-rw / 2, 30);
+    ctx.lineTo(-rw / 2 + 18, 0);
+    ctx.closePath();
+  };
+  ribbon();
+  ctx.fillStyle = '#2EC4B6';
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.lineWidth = 7;
+  ctx.strokeText('Dribble to the Final!', 0, 13);
+  ctx.fillStyle = '#fff';
+  ctx.fillText('Dribble to the Final!', 0, 13);
+  ctx.restore();
+
+  // --- call to action chip (bottom) ---
+  ctx.save();
+  ctx.translate(VW * 0.36, GROUND + 52);
+  ctx.font = '30px "Lilita One"';
+  const label = 'Tap to play free  ·  amazingmaxime.app';
+  const cw = ctx.measureText(label).width + 56;
+  Art.rr(ctx, -cw / 2 + 6, -25, cw, 54, 27);
+  ctx.fillStyle = INK;
+  ctx.fill();
+  Art.rr(ctx, -cw / 2, -30, cw, 54, 27);
+  ctx.fillStyle = '#FFF6E5';
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.fillText(label, 0, 7);
+  ctx.restore();
+
+  document.body.dataset.ready = '1';
+
+  function drawIcon(S) {
+    canvas.width = S;
+    canvas.height = S;
+    const u = S / 512;
+    // sunny background with rays
+    const g = ctx.createRadialGradient(S / 2, S * 0.42, S * 0.05, S / 2, S / 2, S * 0.75);
+    g.addColorStop(0, '#FFE58A');
+    g.addColorStop(1, '#FFB627');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, S, S);
+    ctx.save();
+    ctx.translate(S / 2, S * 0.45);
+    ctx.fillStyle = 'rgba(255,255,255,.28)';
+    for (let i = 0; i < 12; i++) {
+      ctx.rotate((Math.PI * 2) / 12);
+      ctx.beginPath();
+      ctx.moveTo(-18 * u, 0);
+      ctx.lineTo(18 * u, 0);
+      ctx.lineTo(0, -S);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    // Maxime's head, close up
+    const s = 8.6 * u;
+    ctx.save();
+    ctx.translate(S * 0.47, S * 0.53);
+    ctx.scale(s, s);
+    Art.drawKid(ctx, -4, 84, { pose: 'stand', facing: 1, t: 0, expr: 'grin' }, Art.MAXIME);
+    ctx.restore();
+    document.body.dataset.ready = '1';
+  }
+})();
+</script>
+</body>
+</html>

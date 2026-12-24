@@ -1,0 +1,16 @@
+{
+  "name": "The Amazing Maxime",
+  "short_name": "Maxime",
+  "description": "Help Maxime dribble from the park to the big stadium! Tap to jump, flip, score goals and climb the leaderboard.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#1e1b33",
+  "theme_color": "#1e1b33",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -558,8 +558,8 @@ canvas {
   width: calc(66 * var(--u));
   min-width: 0;
   max-height: calc(53 * var(--u));
-  padding: calc(1.8 * var(--u)) calc(3 * var(--u)) calc(2 * var(--u));
-  gap: calc(.9 * var(--u));
+  padding: calc(1.6 * var(--u)) calc(3 * var(--u)) calc(1.8 * var(--u));
+  gap: calc(.7 * var(--u));
   transform: rotate(-.8deg);
 }
 .board-card h2 { display: flex; align-items: center; gap: calc(1 * var(--u)); font-size: calc(4.2 * var(--u)); }
@@ -581,7 +581,7 @@ canvas {
 .board-list {
   display: flex;
   flex-direction: column;
-  gap: calc(.4 * var(--u));
+  gap: calc(.3 * var(--u));
   width: 100%;
   min-height: calc(12 * var(--u));
   margin: 0;
@@ -597,8 +597,9 @@ canvas {
   grid-template-columns: calc(3.2 * var(--u)) 1fr auto calc(9 * var(--u));
   align-items: center;
   gap: calc(1 * var(--u));
-  padding: calc(.25 * var(--u)) calc(1.2 * var(--u)) calc(.25 * var(--u)) calc(.5 * var(--u));
-  font-size: calc(1.75 * var(--u));
+  padding: calc(.12 * var(--u)) calc(1.2 * var(--u)) calc(.12 * var(--u)) calc(.5 * var(--u));
+  font-size: calc(1.65 * var(--u));
+  line-height: 1.15;
   background: #fff;
   border: calc(.24 * var(--u)) solid var(--ink);
   border-radius: calc(1 * var(--u));
@@ -606,10 +607,10 @@ canvas {
 .board-list .rk {
   display: grid;
   place-items: center;
-  width: calc(2.7 * var(--u));
-  height: calc(2.7 * var(--u));
+  width: calc(2.1 * var(--u));
+  height: calc(2.1 * var(--u));
   font-family: var(--digits);
-  font-size: calc(1.3 * var(--u));
+  font-size: calc(1.2 * var(--u));
   border-radius: 50%;
 }
 .board-list .top1 .rk { background: var(--sun); border: calc(.22 * var(--u)) solid var(--ink); }

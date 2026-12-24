@@ -16,6 +16,7 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png',
   '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.md': 'text/plain; charset=utf-8',
+  '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json',
 };
 const API = { '/api/run': 'api/run.js', '/api/score': 'api/score.js', '/api/leaderboard': 'api/leaderboard.js' };
 

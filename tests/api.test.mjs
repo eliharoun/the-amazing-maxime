@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { POST as startRun } from '../api/run.js';
 import { POST as saveScore } from '../api/score.js';
 import { GET as getBoard } from '../api/leaderboard.js';
-import { redis, resetMemoryStore } from '../api/_lib/store.js';
+import { backdateRun, resetMemoryStore } from '../api/_lib/db.js';
 import { minSeconds, validName, weekKey } from '../api/_lib/rules.js';
 
 let ipCounter = 0;
@@ -27,7 +27,7 @@ async function ticket(secondsAgo = 0) {
   assert.equal(res.status, 200);
   const { runId } = await res.json();
   assert.match(runId, /^[A-Za-z0-9_-]{22}$/);
-  if (secondsAgo) await redis([['SET', 'run:' + runId, String(Date.now() - secondsAgo * 1000), 'EX', '600']]);
+  if (secondsAgo) backdateRun(runId, secondsAgo);
   return runId;
 }
 
@@ -110,6 +110,31 @@ test('rate limit kicks in per client', async () => {
   assert.equal(last.status, 429);
   const other = await startRun(req('POST', '/api/run', {}, '8.8.8.8'));
   assert.equal(other.status, 200);
+});
+
+test('preview and production boards are kept separate', async () => {
+  const save = async (env, name) => {
+    process.env.VERCEL_ENV = env;
+    const runId = await ticket(600);
+    const r = await saveScore(req('POST', '/api/score', { runId, ...run(500), name }));
+    assert.equal(r.status, 200);
+  };
+  try {
+    await save('preview', 'Preview Kid');
+    await save('production', 'Real Kid');
+    process.env.VERCEL_ENV = 'production';
+    const prod = await (await getBoard(req('GET', '/api/leaderboard?board=all'))).json();
+    assert.deepEqual(prod.entries.map((e) => e.name), ['Real Kid']);
+    process.env.VERCEL_ENV = 'preview';
+    const prev = await (await getBoard(req('GET', '/api/leaderboard?board=all'))).json();
+    assert.deepEqual(prev.entries.map((e) => e.name), ['Preview Kid']);
+    // a ticket issued in preview can't be redeemed in production
+    const runId = await ticket(600);
+    process.env.VERCEL_ENV = 'production';
+    assert.equal((await saveScore(req('POST', '/api/score', { runId, ...run(100) }))).status, 409);
+  } finally {
+    delete process.env.VERCEL_ENV;
+  }
 });
 
 test('minSeconds matches the game speed curve (numeric integration of speedAt)', () => {

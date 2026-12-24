@@ -4,8 +4,8 @@ An auto-scrolling soccer runner. Maxime dribbles his ball from the park, through
 
 ## Play
 
-- **Online:** the Vercel URL (see *Hosting* below). Includes the leaderboard.
-- **Locally with the leaderboard:** `./serve.sh` (or `npm run dev`), then open http://127.0.0.1:3000. It serves to this computer only and keeps scores in memory.
+- **Online:** https://www.amazingmaxime.app, with the leaderboard.
+- **Locally with the leaderboard:** `npm install` once, then `./serve.sh` (or `npm run dev`) and open http://127.0.0.1:3000. It serves to this computer only and keeps scores in memory.
 - **Offline:** double-click `index.html`. Everything works except the online leaderboard.
 
 ## On a phone or tablet
@@ -51,7 +51,7 @@ The Vercel project `maxime-soccer` is connected to this repo:
 - **Push to `main`** → deploys to production (https://www.amazingmaxime.app).
 - **Push any other branch / open a PR** → Vercel builds a preview URL.
 
-Leaderboard database (one-time, free): Vercel dashboard → `maxime-soccer` → **Storage** → **Create Database** → **Upstash for Redis** → connect it to the project. This adds the `KV_REST_API_URL` / `KV_REST_API_TOKEN` environment variables. Never put them in the code. Then redeploy (push to `main`, or click **Redeploy**). Until then, the game works and the leaderboard shows "not set up yet".
+**Leaderboard database:** a free Neon Postgres database (`maxime-leaderboard`) from Vercel Storage, connected to Production and Preview. Vercel provides the connection string as the `DATABASE_URL` environment variable. It is never in the code. Tables are created automatically on first use. Each environment keeps its own board, so preview deployments and local testing never touch the real leaderboard. The free database sleeps when idle, so the first request after a quiet period takes about a second longer.
 
 ## Tests
 
@@ -64,7 +64,7 @@ Leaderboard database (one-time, free): Vercel dashboard → `maxime-soccer` → 
 - `js/game.js`: game loop, physics, spawning, input
 - `js/audio.js`: sound effects and music, synthesized with Web Audio
 - `js/online.js`: leaderboard client and local run history
-- `api/`: Vercel serverless functions (`run`, `score`, `leaderboard`); `api/_lib/` holds shared validation and the Redis client
+- `api/`: Vercel serverless functions (`run`, `score`, `leaderboard`). `api/_lib/rules.js` holds validation and fair-play checks; `api/_lib/db.js` is the storage layer (Postgres on Neon, with an in-memory store for local use)
 - `vercel.json`: security headers. `dev-server.mjs`: local server
 - `fonts/`: Lilita One and Bungee (SIL Open Font License), bundled so it works offline
 

@@ -1,10 +1,8 @@
 // Shared helpers for the leaderboard API: validation, plausibility checks, rate limits, responses.
 import { createHash, randomBytes } from 'node:crypto';
-import { redis, NotConfigured } from './store.js';
+import { db, NotConfigured } from './db.js';
 
 export const RUN_TTL = 3 * 60 * 60; // a run must be saved within 3 hours of starting
-export const KEEP = 1000; // entries kept per board
-export const WEEK_TTL = 35 * 24 * 60 * 60;
 const MAX_BODY = 2048;
 
 export class HttpError extends Error {
@@ -59,12 +57,8 @@ function clientIp(request) {
 
 export async function rateLimit(request, bucket, max, windowSec) {
   const ipHash = createHash('sha256').update(clientIp(request)).digest('hex').slice(0, 24);
-  const key = `rl:${bucket}:${ipHash}`;
-  const [, count] = await redis([
-    ['SET', key, '0', 'EX', String(windowSec), 'NX'],
-    ['INCR', key],
-  ]);
-  if (Number(count) > max) throw new HttpError(429, 'Whoa, slow down! Try again in a few minutes.');
+  const count = await db.hit(`${bucket}:${ipHash}`, windowSec);
+  if (count > max) throw new HttpError(429, 'Whoa, slow down! Try again in a few minutes.');
 }
 
 // ---------- names ----------
@@ -139,4 +133,3 @@ export function weekKey(date = new Date()) {
   return d.getUTCFullYear() + '-W' + String(week).padStart(2, '0');
 }
 
-export const boardKey = (board, date) => (board === 'week' ? 'lb:week:' + weekKey(date) : 'lb:all');
